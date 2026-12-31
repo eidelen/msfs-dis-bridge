@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <regex>
 #include <dis6/EntityStatePdu.h>
-#include <dis6/utils/PduFactory.h>
+#include "DisCoordinates.h"
 
 bool MappingConfig::loadProfileFromCSV(const std::string& path) {
     mappings_.clear();
@@ -68,6 +68,9 @@ InternalEvent MappingConfig::createEventFromFlightData(const FlightData& fd) {
     event.parameters["Bank"] = fd.bank;
     event.parameters["Heading"] = fd.heading;
     event.parameters["Airspeed"] = fd.airspeed;
+    event.parameters["VelX"] = fd.velX;
+    event.parameters["VelY"] = fd.velY;
+    event.parameters["VelZ"] = fd.velZ;
     
     return event;
 }
@@ -78,22 +81,32 @@ std::unique_ptr<DIS::Pdu> MappingConfig::createPduFromEvent(const InternalEvent&
         
         // Set PDU header
         pdu->setProtocolVersion(6);
-        pdu->setExerciseID(1);
+        pdu->setExerciseID(identity_.exercise);
         pdu->setPduType(1); // Entity State PDU
+
+        auto& id = pdu->getEntityID();
+        id.setSite(identity_.site);
+        id.setApplication(identity_.application);
+        id.setEntity(identity_.entity);
+        pdu->setForceId(identity_.force);
+
+        auto& type = pdu->getEntityType();
+        const auto& [kind, domain, country, category, subcategory, specific, extra] = identity_.type;
+        type.setEntityKind(kind);
+        type.setDomain(domain);
+        type.setCountry(country);
+        type.setCategory(category);
+        type.setSubcategory(subcategory);
+        type.setSpecific(specific);
+        type.setExtra(extra);
+        pdu->setAlternativeEntityType(type);
+
+        auto& marking = pdu->getMarking();
+        marking.setCharacterSet(1); // ASCII
+        identity_.marking.copy(marking.getCharacters(), 11);
+        pdu->getDeadReckoningParameters().setDeadReckoningAlgorithm(2); // Fixed orientation, constant world velocity
         
-        // Set entity location
-        pdu->getEntityLocation().setX(event.parameters.at("Longitude"));
-        pdu->getEntityLocation().setY(event.parameters.at("Latitude"));
-        pdu->getEntityLocation().setZ(event.parameters.at("Altitude"));
-        
-        // Set entity orientation
-        pdu->getEntityOrientation().setPsi(event.parameters.at("Heading"));
-        pdu->getEntityOrientation().setTheta(event.parameters.at("Pitch"));
-        pdu->getEntityOrientation().setPhi(event.parameters.at("Bank"));
-        
-        // Set entity linear velocity
-        pdu->getEntityLinearVelocity().setX(event.parameters.at("Airspeed"));
-        
+        DisCoordinates::encode(createFlightDataFromEvent(event), *pdu);
         return pdu;
     }
     
@@ -102,27 +115,13 @@ std::unique_ptr<DIS::Pdu> MappingConfig::createPduFromEvent(const InternalEvent&
 }
 
 InternalEvent MappingConfig::createEventFromPdu(const DIS::Pdu& pdu) {
-    InternalEvent event;
-    
-    if (pdu.getPduType() == 1) { // Entity State PDU
-        const auto& entityPdu = dynamic_cast<const DIS::EntityStatePdu&>(pdu);
-        event.eventType = "FlightDataUpdate";
-        
-        // Extract data from PDU
-        event.parameters["Longitude"] = entityPdu.getEntityLocation().getX();
-        event.parameters["Latitude"] = entityPdu.getEntityLocation().getY();
-        event.parameters["Altitude"] = entityPdu.getEntityLocation().getZ();
-        event.parameters["Heading"] = entityPdu.getEntityOrientation().getPsi();
-        event.parameters["Pitch"] = entityPdu.getEntityOrientation().getTheta();
-        event.parameters["Bank"] = entityPdu.getEntityOrientation().getPhi();
-        event.parameters["Airspeed"] = entityPdu.getEntityLinearVelocity().getX();
-    }
-    
-    return event;
+    if (const auto* entity = dynamic_cast<const DIS::EntityStatePdu*>(&pdu))
+        return createEventFromFlightData(DisCoordinates::decode(*entity));
+    return {};
 }
 
 FlightData MappingConfig::createFlightDataFromEvent(const InternalEvent& event) {
-    FlightData fd;
+    FlightData fd{};
     
     if (event.eventType == "FlightDataUpdate") {
         fd.latitude = event.parameters.at("Latitude");
@@ -132,6 +131,9 @@ FlightData MappingConfig::createFlightDataFromEvent(const InternalEvent& event) 
         fd.pitch = event.parameters.at("Pitch");
         fd.bank = event.parameters.at("Bank");
         fd.airspeed = event.parameters.at("Airspeed");
+        fd.velX = event.parameters.at("VelX");
+        fd.velY = event.parameters.at("VelY");
+        fd.velZ = event.parameters.at("VelZ");
     }
     
     return fd;

@@ -1,7 +1,9 @@
 #include "RestServer.hpp"
 #include "SessionManager.hpp"
+#include "Dashboard.hpp"
 #include <algorithm>
 #include <cctype>
+#include <iostream>
 
 static std::string trim(std::string s) {
     auto notspace = [](unsigned char c){ return !std::isspace(c); };
@@ -28,8 +30,20 @@ RestServer::RestServer(SessionManager& mgr,
 
 void RestServer::run() {
     crow::SimpleApp app;
+    app.loglevel(crow::LogLevel::Warning);
 
-    // POST /api/toggle : start session based on caller IP
+    CROW_ROUTE(app, "/")([] {
+        crow::response response(dashboard);
+        response.set_header("Content-Type", "text/html; charset=utf-8");
+        return response;
+    });
+
+    CROW_ROUTE(app, "/api/status")([this](const crow::request& req) {
+        crow::json::wvalue result;
+        result["active"] = mgr_.hasSession("MSFS_" + clientIpFrom(req));
+        return result;
+    });
+
     CROW_ROUTE(app, "/api/start").methods("POST"_method)([this](const crow::request& req){
         const std::string ip = clientIpFrom(req);
 
@@ -77,5 +91,6 @@ void RestServer::run() {
 
 
 
+    std::cout << "Dashboard: http://" << bind_ << ":" << port_ << "/" << std::endl;
     app.port(port_).bindaddr(bind_).run();
 }
