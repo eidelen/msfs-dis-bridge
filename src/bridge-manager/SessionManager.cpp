@@ -12,7 +12,15 @@ bool SessionManager::hasSession(const std::string& name) const {
 }
 
 bool SessionManager::addSession(uint32_t cfgIndex, const std::string& name) {
-    auto s = std::make_unique<SimSession>(cfgIndex, name);
+    if (hasSession(name)) return false;
+    // Each SimConnect configuration represents a different aircraft.
+    auto identity = identity_;
+    if (cfgIndex > 65535u - identity.entity) {
+        std::cerr << "DIS entity number exceeds 65535 for configuration " << cfgIndex << '\n';
+        return false;
+    }
+    identity.entity += cfgIndex;
+    auto s = std::make_unique<SimSession>(cfgIndex, name, identity);
     if (!s->start()) {
         std::cerr << "Failed to start " << name << "\n";
         return false;

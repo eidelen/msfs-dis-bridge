@@ -5,6 +5,8 @@
 #include <vector>
 #include <chrono>
 #include <memory>
+#include <array>
+#include <cstdint>
 #include "FlightData.h"
 
 // Forward declarations
@@ -28,8 +30,19 @@ struct MappingEntry {
     std::chrono::steady_clock::time_point lastSent; // for rate limiting
 };
 
+struct DisIdentity {
+    uint8_t exercise = 1;
+    uint16_t site = 1;
+    uint16_t application = 8493;
+    uint16_t entity = 1;
+    uint8_t force = 1;
+    std::array<uint16_t, 7> type{1, 2, 225, 85, 11, 1, 0}; // Cessna
+    std::string marking = "MSFS";
+};
+
 class MappingConfig {
 public:
+    explicit MappingConfig(const DisIdentity& identity = {}) : identity_(identity) {}
     bool loadProfileFromCSV(const std::string& path);
     const std::vector<MappingEntry>& getMappings() const { return mappings_; }
     
@@ -43,5 +56,6 @@ public:
     const MappingEntry* getMapping(const std::string& eventName) const;
 
 private:
+    DisIdentity identity_;
     std::vector<MappingEntry> mappings_;
 };

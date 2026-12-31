@@ -17,14 +17,11 @@
 #include <chrono>
 #include <unordered_map>
 
-static MappingConfig g_mappingConfig;     
-static Encode        g_encoder(g_mappingConfig);
-
 const bool doPrint = true; // set to true to enable console logging
 
 // Constructor just stores config index + name
-SimSession::SimSession(uint32_t configIndex, const std::string& name)
-    : cfgIndex_(configIndex), name_(name) {}
+SimSession::SimSession(uint32_t configIndex, const std::string& name, const DisIdentity& identity)
+    : cfgIndex_(configIndex), name_(name), mapping_(identity), encoder_(mapping_) {}
 
 // Destructor makes sure we stop cleanly
 SimSession::~SimSession() {
@@ -160,7 +157,7 @@ void SimSession::onDispatch_(SIMCONNECT_RECV* pData, DWORD) {
             fd.velZ      = s->velZ;
 
             // --- encode via your existing mapping/encoder ---
-            std::vector<std::uint8_t> packet = g_encoder.encodeEvent(fd);
+            std::vector<std::uint8_t> packet = encoder_.encodeEvent(fd);
 
             // --- enqueue to multicast sender (non-blocking) ---
             UDPMulticaster::getInstance().enqueue(std::move(packet));

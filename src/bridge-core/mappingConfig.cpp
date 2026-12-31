@@ -81,8 +81,30 @@ std::unique_ptr<DIS::Pdu> MappingConfig::createPduFromEvent(const InternalEvent&
         
         // Set PDU header
         pdu->setProtocolVersion(6);
-        pdu->setExerciseID(1);
+        pdu->setExerciseID(identity_.exercise);
         pdu->setPduType(1); // Entity State PDU
+
+        auto& id = pdu->getEntityID();
+        id.setSite(identity_.site);
+        id.setApplication(identity_.application);
+        id.setEntity(identity_.entity);
+        pdu->setForceId(identity_.force);
+
+        auto& type = pdu->getEntityType();
+        const auto& [kind, domain, country, category, subcategory, specific, extra] = identity_.type;
+        type.setEntityKind(kind);
+        type.setDomain(domain);
+        type.setCountry(country);
+        type.setCategory(category);
+        type.setSubcategory(subcategory);
+        type.setSpecific(specific);
+        type.setExtra(extra);
+        pdu->setAlternativeEntityType(type);
+
+        auto& marking = pdu->getMarking();
+        marking.setCharacterSet(1); // ASCII
+        identity_.marking.copy(marking.getCharacters(), 11);
+        pdu->getDeadReckoningParameters().setDeadReckoningAlgorithm(2); // Fixed orientation, constant world velocity
         
         DisCoordinates::encode(createFlightDataFromEvent(event), *pdu);
         return pdu;

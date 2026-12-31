@@ -3,7 +3,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <SimConnect.h>
-#include "SimSession.hpp"
+#include "MappingConfig.h"
+#include "Encode.h"
 #include <iostream>
 
 #include <windows.h>
@@ -38,7 +39,7 @@ struct SimSample {
 // -----------------------------------------------------------------------------
 class SimSession {
 public:
-    SimSession(uint32_t configIndex, const std::string& name);
+    SimSession(uint32_t configIndex, const std::string& name, const DisIdentity& identity);
     ~SimSession();
 
     bool start();
@@ -62,6 +63,8 @@ private:
 
     uint32_t cfgIndex_;
     std::string name_;
+    MappingConfig mapping_;
+    Encode encoder_;
 
     HANDLE evt_{nullptr};
     HANDLE hSim_{nullptr};
