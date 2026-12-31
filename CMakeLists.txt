@@ -44,6 +44,7 @@ set(CROW_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/extern/crow/include")
 add_library(bridge-core STATIC
     src/bridge-core/Encode.cpp
     src/bridge-core/Decode.cpp
+    src/bridge-core/DisCoordinates.cpp
     src/bridge-core/MappingConfig.cpp
     src/bridge-manager/SimSession.cpp
     src/bridge-manager/SessionManager.cpp

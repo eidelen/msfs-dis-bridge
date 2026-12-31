@@ -150,12 +150,14 @@ void SimSession::onDispatch_(SIMCONNECT_RECV* pData, DWORD) {
             FlightData fd{};
             fd.latitude  = s->lat;
             fd.longitude = s->lon;
-            // Your encoder expected feet in your earlier example; convert from meters:
-            fd.altitude  = s->alt * 3.280839895; // m -> ft
+            fd.altitude  = s->alt / 0.3048; // m -> ft
             fd.pitch     = s->pitch;
             fd.bank      = s->bank;
             fd.heading   = s->heading;
             fd.airspeed  = s->airspeed;
+            fd.velX      = s->velX;
+            fd.velY      = s->velY;
+            fd.velZ      = s->velZ;
 
             // --- encode via your existing mapping/encoder ---
             std::vector<std::uint8_t> packet = g_encoder.encodeEvent(fd);
