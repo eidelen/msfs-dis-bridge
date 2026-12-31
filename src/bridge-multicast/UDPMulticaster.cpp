@@ -36,6 +36,18 @@ bool UDPMulticaster::start(const std::string& group, uint16_t port,
         return false;
     }
 
+    // Winsock requires explicit permission for directed and limited broadcasts.
+    const BOOL broadcast = TRUE;
+    if (::setsockopt(sock_, SOL_SOCKET, SO_BROADCAST,
+                     reinterpret_cast<const char*>(&broadcast), sizeof(broadcast)) == SOCKET_ERROR) {
+        std::cerr << "Failed to enable UDP broadcast: " << WSAGetLastError() << "\n";
+        ::closesocket(sock_);
+        sock_ = INVALID_SOCKET;
+        running_ = false;
+        WSACleanup();
+        return false;
+    }
+
     // Optional: bigger send buffer
     int snd = 1<<20; // 1 MB
     ::setsockopt(sock_, SOL_SOCKET, SO_SNDBUF, reinterpret_cast<const char*>(&snd), sizeof(snd));
@@ -65,7 +77,7 @@ bool UDPMulticaster::start(const std::string& group, uint16_t port,
     dst_.sin_family = AF_INET;
     dst_.sin_port   = htons(port);
     if (InetPtonA(AF_INET, group.c_str(), &dst_.sin_addr) != 1) {
-        std::cerr << "[Multicast] Invalid group IP: " << group << "\n";
+        std::cerr << "Invalid DIS destination IPv4 address: " << group << "\n";
         ::closesocket(sock_); sock_ = INVALID_SOCKET;
         running_ = false;
         WSACleanup();

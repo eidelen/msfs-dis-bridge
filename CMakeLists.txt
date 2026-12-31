@@ -1,5 +1,5 @@
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Min policy ver for subprojects")
-cmake_minimum_required(VERSION 3.10...3.29)
+cmake_minimum_required(VERSION 3.14...3.29)
 project(msfs-dis-bridge LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -83,6 +83,14 @@ target_link_libraries(TestBridge PRIVATE bridge-core "${SIMCONNECT_LIB_DIR}/SimC
 # ----------------------------------------------------------------------------
 # 6) BridgeRunner executable
 # ----------------------------------------------------------------------------
+include(FetchContent)
+FetchContent_Declare(
+    argparse
+    GIT_REPOSITORY https://github.com/p-ranav/argparse.git
+    GIT_TAG 7d093f8e1201db2dded2eee94de77665698ee9dc
+)
+FetchContent_MakeAvailable(argparse)
+
 add_executable(BridgeRunner
     src/BridgeRunner.cpp
     src/rest-api/RestServer.cpp
@@ -95,7 +103,7 @@ target_include_directories(BridgeRunner PRIVATE
     ${ASIO_INCLUDE_DIR}
 )
 
-target_link_libraries(BridgeRunner PRIVATE bridge-core "${SIMCONNECT_LIB_DIR}/SimConnect.lib")
+target_link_libraries(BridgeRunner PRIVATE argparse bridge-core "${SIMCONNECT_LIB_DIR}/SimConnect.lib")
 
 # ----------------------------------------------------------------------------
 # 7) REST-API server (Crow)

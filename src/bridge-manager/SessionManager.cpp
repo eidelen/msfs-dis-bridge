@@ -5,6 +5,12 @@ SessionManager::~SessionManager() {
     stopAll();
 }
 
+bool SessionManager::hasSession(const std::string& name) const {
+    for (const auto& session : sessions_)
+        if (session->getName() == name) return true;
+    return false;
+}
+
 bool SessionManager::addSession(uint32_t cfgIndex, const std::string& name) {
     auto s = std::make_unique<SimSession>(cfgIndex, name);
     if (!s->start()) {
